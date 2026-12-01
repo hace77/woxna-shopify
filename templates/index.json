@@ -15,7 +15,7 @@
         "heading_cENpQt": {
           "type": "heading",
           "settings": {
-            "heading": "Discover our saws",
+            "heading": "Christmas is coming",
             "use_collection_title": false,
             "heading_size": "h1"
           }
@@ -23,7 +23,7 @@
         "text_7ggBir": {
           "type": "text",
           "settings": {
-            "text": "Premium quality folding saws made in Hälsingland Sweden",
+            "text": "Order your saw in time for the holiday",
             "use_collection_description": false,
             "text_style": "body"
           }
@@ -51,10 +51,10 @@
       "name": "Image banner DT",
       "settings": {
         "hide_when_empty": false,
-        "image": "shopify://shop_images/Woxna-Ljusnan-hero-dt.jpg",
+        "image": "shopify://shop_images/instagram-image-a98ebce3-de92-492a-845d-1560a308d3b7.jpg",
         "image_mobile": "shopify://shop_images/Ljusnan_in_snow.jpg",
         "image_overlay_opacity": 0,
-        "image_height": "adapt",
+        "image_height": "medium",
         "image_height_mobile": "adapt",
         "desktop_content_position": "bottom-center",
         "show_text_box": false,
