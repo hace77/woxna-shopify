@@ -728,7 +728,10 @@
         "usdc_cashback_terms": "Es gelten die Bedingungen",
         "markets_pro_disclaimer_label_express_checkout": "Mit dem Kauf stimmen Sie den %{markets_pro_terms} und %{privacy_policy} von Global-e, unserem internationalen Dienstleister, zu",
         "markets_pro_disclaimer_express_terms_and_conditions": "Bedingungen",
-        "markets_pro_disclaimer_express_privacy_policy": "Datenschutzrichtlinie"
+        "markets_pro_disclaimer_express_privacy_policy": "Datenschutzrichtlinie",
+        "pending_payment": {
+          "open_test_payment": "Testzahlung öffnen"
+        }
       },
       "billing": {
         "billing_address_rollup_accessibility_label": "Rechnungsoptionen"
