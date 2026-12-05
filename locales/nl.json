@@ -704,6 +704,11 @@
             "other": "{{count}} items zijn verwijderd."
           }
         }
+      },
+      "payment": {
+        "pending_payment": {
+          "open_test_payment": "Testbetaling openen"
+        }
       }
     }
   },
