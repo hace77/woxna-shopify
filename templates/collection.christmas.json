@@ -22,6 +22,7 @@
         },
         "text_9PfYVd": {
           "type": "text",
+          "disabled": true,
           "settings": {
             "text": "",
             "use_collection_description": true,
@@ -50,6 +51,9 @@
         "color_scheme": "scheme-8f683a4c-4261-4742-96f4-ab5fd46f38d0",
         "enable_sticky_button": false,
         "image_behavior": "none",
+        "enable_mobile_color_scheme": false,
+        "color_scheme_mobile": "",
+        "mobile_scheme_solid_background": false,
         "mobile_content_alignment": "center",
         "stack_images_on_mobile": true,
         "show_text_below": false
@@ -89,11 +93,10 @@
         "text_FkKbKK",
         "button_d4cWYV"
       ],
-      "disabled": true,
       "settings": {
         "desktop_content_position": "center",
         "content_alignment": "center",
-        "color_scheme": "scheme-8e62c44a-ce28-4e86-b3e5-d90d5f268ded",
+        "color_scheme": "scheme-eeee7c6b-15fe-4d99-8a66-d2220ecc9045",
         "full_width": true,
         "hide_when_empty": false,
         "padding_top": 16,
