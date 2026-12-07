@@ -45,7 +45,7 @@
         "image_overlay_opacity": 10,
         "image_height": "large",
         "image_height_mobile": "adapt",
-        "desktop_content_position": "middle-left",
+        "desktop_content_position": "middle-center",
         "show_text_box": false,
         "desktop_content_alignment": "left",
         "color_scheme": "scheme-8f683a4c-4261-4742-96f4-ab5fd46f38d0",
