@@ -1183,6 +1183,16 @@
         "name": "product_reference",
         "category": "REFERENCE"
       }
+    },
+    {
+      "key": "disclosure",
+      "namespace": "shopify",
+      "name": "Disclosures",
+      "description": "Required safety warnings and regulatory disclosures for this product",
+      "type": {
+        "name": "list.disclosure_reference",
+        "category": "REFERENCE"
+      }
     }
   ],
   "variant": [
