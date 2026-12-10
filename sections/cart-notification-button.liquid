@@ -1,1 +1,5 @@
-{{ 'general.cart.view' | t: count: cart.item_count }}
+{%- capture cart_visible_item_count -%}
+  {%- render 'cart-visible-item-count' -%}
+{%- endcapture -%}
+{%- assign cart_visible_item_count = cart_visible_item_count | strip | plus: 0 -%}
+{{ 'general.cart.view' | t: count: cart_visible_item_count }}

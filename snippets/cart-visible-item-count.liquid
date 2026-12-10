@@ -1,0 +1,11 @@
+{% comment %}
+  Outputs cart item count excluding auto-added gift boxes.
+  Quantity is summed the same way as cart.item_count.
+{% endcomment %}
+{%- assign cart_visible_item_count = 0 -%}
+{%- for item in cart.items -%}
+  {%- unless item.properties._gift_box != blank or item.product.tags contains 'gift-box' -%}
+    {%- assign cart_visible_item_count = cart_visible_item_count | plus: item.quantity -%}
+  {%- endunless -%}
+{%- endfor -%}
+{{- cart_visible_item_count -}}

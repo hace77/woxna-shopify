@@ -41,6 +41,47 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
     });
   }
 
+  static getVisibleItemCount(cart) {
+    if (!cart?.items?.length) return 0;
+
+    return cart.items.reduce((count, item) => {
+      if (item?.properties?._gift_box) return count;
+      return count + (Number(item.quantity) || 0);
+    }, 0);
+  }
+
+  static isGiftBoxLine(item) {
+    return Boolean(item?.properties?._gift_box);
+  }
+
+  static async syncLinkedGiftBoxes(cart, parentVariantId, quantity, sectionsToRender) {
+    if (!parentVariantId || !cart?.items?.length) return null;
+
+    const parentId = String(parentVariantId);
+    const targetQuantity = Math.max(0, Number(quantity) || 0);
+    const updates = {};
+
+    cart.items.forEach((item) => {
+      if (!CartItems.isGiftBoxLine(item)) return;
+      if (String(item.properties?._gift_box_for || '') !== parentId) return;
+      if (Number(item.quantity) === targetQuantity) return;
+      updates[item.key] = targetQuantity;
+    });
+
+    if (!Object.keys(updates).length) return null;
+
+    const response = await fetch(`${routes.cart_update_url}`, {
+      ...fetchConfig(),
+      body: JSON.stringify({
+        updates,
+        sections: sectionsToRender.map((section) => section.section),
+        sections_url: window.location.pathname,
+      }),
+    });
+
+    return response.json();
+  }
+
   // Fetches the full cart shape (used to resolve the cart:lines-update event
   // promise after /cart/add.js, which only returns the added line — not the
   // post-mutation cart aggregates). De-duplicated across concurrent callers.
@@ -192,13 +233,27 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
       .then((response) => {
         return response.text();
       })
-      .then((state) => {
-        const parsedState = JSON.parse(state);
+      .then(async (state) => {
+        let parsedState = JSON.parse(state);
 
         if (parsedState.errors) {
           this.dispatchCartErrorEvent(parsedState.errors, 'INVALID');
           linesUpdateDeferred?.reject(new Error(parsedState.errors));
         } else {
+          try {
+            const syncedState = await CartItems.syncLinkedGiftBoxes(
+              parsedState,
+              lineVariantId,
+              quantity,
+              sectionsToRender
+            );
+            if (syncedState && !syncedState.errors) {
+              parsedState = syncedState;
+            }
+          } catch (syncError) {
+            console.error('Gift box cart sync failed', syncError);
+          }
+
           this.resolveCartLinesUpdate(linesUpdateDeferred, parsedState);
         }
 
@@ -213,17 +268,19 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
             return;
           }
 
-          this.classList.toggle('is-empty', parsedState.item_count === 0);
+          const visibleItemCount = CartItems.getVisibleItemCount(parsedState);
+          this.classList.toggle('is-empty', visibleItemCount === 0);
           const cartDrawerWrapper = document.querySelector('cart-drawer');
           const cartFooter = document.getElementById('main-cart-footer');
 
-          if (cartFooter) cartFooter.classList.toggle('is-empty', parsedState.item_count === 0);
-          if (cartDrawerWrapper) cartDrawerWrapper.classList.toggle('is-empty', parsedState.item_count === 0);
+          if (cartFooter) cartFooter.classList.toggle('is-empty', visibleItemCount === 0);
+          if (cartDrawerWrapper) cartDrawerWrapper.classList.toggle('is-empty', visibleItemCount === 0);
 
           sectionsToRender.forEach((section) => {
             const elementToReplace =
               document.getElementById(section.id).querySelector(section.selector) ||
               document.getElementById(section.id);
+            if (!elementToReplace || !parsedState.sections?.[section.section]) return;
             elementToReplace.innerHTML = this.getSectionInnerHTML(
               parsedState.sections[section.section],
               section.selector
@@ -246,7 +303,7 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
             cartDrawerWrapper
               ? trapFocus(cartDrawerWrapper, lineItem.querySelector(`[name="${name}"]`))
               : lineItem.querySelector(`[name="${name}"]`).focus();
-          } else if (parsedState.item_count === 0 && cartDrawerWrapper?.querySelector('.drawer__inner-empty')) {
+          } else if (visibleItemCount === 0 && cartDrawerWrapper?.querySelector('.drawer__inner-empty')) {
             trapFocus(cartDrawerWrapper.querySelector('.drawer__inner-empty'), cartDrawerWrapper.querySelector('a'));
           } else if (document.querySelector('.cart-item') && cartDrawerWrapper) {
             trapFocus(cartDrawerWrapper, document.querySelector('.cart-item__name'));

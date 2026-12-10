@@ -17,8 +17,13 @@
   }
 {%- endstyle -%}
 
+{%- capture cart_visible_item_count -%}
+  {%- render 'cart-visible-item-count' -%}
+{%- endcapture -%}
+{%- assign cart_visible_item_count = cart_visible_item_count | strip | plus: 0 -%}
+
 <div
-  class="gradient color-{{ section.settings.color_scheme }}{% if cart == empty %} is-empty{% endif %}"
+  class="gradient color-{{ section.settings.color_scheme }}{% if cart_visible_item_count == 0 %} is-empty{% endif %}"
   id="main-cart-footer"
   data-id="{{ section.id }}"
 >
@@ -110,7 +115,7 @@
                   id="checkout"
                   class="cart__checkout-button button"
                   name="checkout"
-                  {% if cart == empty %}
+                  {% if cart_visible_item_count == 0 %}
                     disabled
                   {% endif %}
                   form="cart"

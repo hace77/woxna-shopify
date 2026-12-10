@@ -1,15 +1,20 @@
-{% if cart == empty %}
+{%- capture cart_visible_item_count -%}
+  {%- render 'cart-visible-item-count' -%}
+{%- endcapture -%}
+{%- assign cart_visible_item_count = cart_visible_item_count | strip | plus: 0 -%}
+
+{% if cart_visible_item_count == 0 %}
   <span class="svg-wrapper">{{ 'icon-cart-empty.svg' | inline_asset_content }}</span>
 {% else %}
   <span class="svg-wrapper">{{ 'icon-cart.svg' | inline_asset_content }}</span>
 {% endif %}
 
 <span class="visually-hidden">{{ 'templates.cart.cart' | t }}</span>
-{%- if cart != empty -%}
+{%- if cart_visible_item_count > 0 -%}
   <div class="cart-count-bubble">
-    {%- if cart.item_count < 100 -%}
-      <span aria-hidden="true">{{ cart.item_count }}</span>
+    {%- if cart_visible_item_count < 100 -%}
+      <span aria-hidden="true">{{ cart_visible_item_count }}</span>
     {%- endif -%}
-    <span class="visually-hidden">{{ 'sections.header.cart_count' | t: count: cart.item_count }}</span>
+    <span class="visually-hidden">{{ 'sections.header.cart_count' | t: count: cart_visible_item_count }}</span>
   </div>
 {%- endif -%}

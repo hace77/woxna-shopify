@@ -67,7 +67,7 @@ if (!customElements.get('product-form')) {
         const linesUpdateDeferred = this.createCartLinesUpdateEvent(variantId, quantity);
 
         // Add gift box first so the main product is the newest line and stays on top in cart/checkout.
-        const giftBoxResponse = await this.addGiftBoxToCart(quantity);
+        const giftBoxResponse = await this.addGiftBoxToCart(quantity, variantId);
         config.body = formData;
 
         fetch(`${routes.cart_add_url}`, config)
@@ -176,7 +176,7 @@ if (!customElements.get('product-form')) {
         return map.variants[selectedVariantId] || null;
       }
 
-      async addGiftBoxToCart(quantity) {
+      async addGiftBoxToCart(quantity, parentVariantId) {
         const giftBoxVariantId = this.getGiftBoxVariantId();
         if (!giftBoxVariantId) return null;
 
@@ -184,6 +184,9 @@ if (!customElements.get('product-form')) {
         formData.append('id', giftBoxVariantId);
         formData.append('quantity', String(quantity));
         formData.append('properties[_gift_box]', '1');
+        if (parentVariantId) {
+          formData.append('properties[_gift_box_for]', String(parentVariantId));
+        }
 
         try {
           const response = await fetch(`${routes.cart_add_url}`, {

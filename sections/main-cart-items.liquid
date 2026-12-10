@@ -25,8 +25,13 @@
 
 <script src="{{ 'quantity-popover.js' | asset_url }}" defer="defer"></script>
 
+{%- capture cart_visible_item_count -%}
+  {%- render 'cart-visible-item-count' -%}
+{%- endcapture -%}
+{%- assign cart_visible_item_count = cart_visible_item_count | strip | plus: 0 -%}
+
 <cart-items
-  class="gradient color-{{ section.settings.color_scheme }} isolate{% if cart == empty %} is-empty{% else %} section-{{ section.id }}-padding{% endif %}"
+  class="gradient color-{{ section.settings.color_scheme }} isolate{% if cart_visible_item_count == 0 %} is-empty{% else %} section-{{ section.id }}-padding{% endif %}"
   view-event-payload="{{ cart | standard_event_data: 'view', context: 'page' | escape }}"
 >
   <div class="page-width">
@@ -54,7 +59,7 @@
     <form action="{{ routes.cart_url }}" class="cart__contents critical-hidden" method="post" id="cart">
       <div class="cart__items" id="main-cart-items" data-id="{{ section.id }}">
         <div class="js-contents">
-          {%- if cart != empty -%}
+          {%- if cart_visible_item_count > 0 -%}
             <table class="cart-items">
               <caption class="visually-hidden">
                 {{ 'sections.cart.title' | t }}
@@ -82,11 +87,14 @@
 
               <tbody>
                 {%- for item in cart.items -%}
-                  {%- if item.properties._gift_box != blank or item.product.tags contains 'gift-box' -%}
-                    {%- continue -%}
-                  {%- endif -%}
+                  {%- liquid
+                    assign is_gift_box_line = false
+                    if item.properties._gift_box != blank or item.product.tags contains 'gift-box'
+                      assign is_gift_box_line = true
+                    endif
+                  -%}
                   <tr
-                    class="cart-item {% if item.parent_relationship.parent != null %}cart-item__nested-line{% endif %}"
+                    class="cart-item {% if item.parent_relationship.parent != null %}cart-item__nested-line{% endif %}{% if is_gift_box_line %} cart-item--gift-box{% endif %}"
                     id="CartItem-{{ item.index | plus: 1 }}"
                     {% if item.parent_relationship.parent != null %}
                       aria-label="{{- 'products.product.nested_label' | t: title: item.product.title, parent_title: item.parent_relationship.parent.title | escape -}}"
@@ -115,12 +123,16 @@
                       {%- endif -%}
 
                       <div class="cart-item__title">
-                        <a href="{{ item.url }}" class="cart-item__name h4 break">{{ item.product.title | escape }}</a>
-                        {%- assign cart_disclosure_modal_id = 'CartDisclosureModal-cart-' | append: item.key | replace: ':', '-' -%}
-                        {%- render 'cart-disclosure-indicator',
-                          product: item.product,
-                          modal_id: cart_disclosure_modal_id
-                        -%}
+                        {%- if is_gift_box_line -%}
+                          <span class="cart-item__name h4 break">{{ item.product.title | escape }}</span>
+                        {%- else -%}
+                          <a href="{{ item.url }}" class="cart-item__name h4 break">{{ item.product.title | escape }}</a>
+                          {%- assign cart_disclosure_modal_id = 'CartDisclosureModal-cart-' | append: item.key | replace: ':', '-' -%}
+                          {%- render 'cart-disclosure-indicator',
+                            product: item.product,
+                            modal_id: cart_disclosure_modal_id
+                          -%}
+                        {%- endif -%}
                       </div>
 
                       {%- if item.original_price != item.final_price -%}
@@ -233,6 +245,7 @@
                       endif
                     -%}
                     <td class="cart-item__quantity{% if has_qty_rules or has_vol_pricing %} cart-item__quantity--info{% endif %}">
+                      {%- unless is_gift_box_line -%}
                       <quantity-popover>
                         <div class="cart-item__quantity-wrapper quantity-popover-wrapper">
                           <label class="visually-hidden" for="Quantity-{{ item.index | plus: 1 }}">
@@ -416,6 +429,7 @@
                           </span>
                         </div>
                       </quantity-popover>
+                      {%- endunless -%}
                     </td>
 
                     <td class="cart-item__totals right small-hide">

@@ -302,6 +302,8 @@
     "cart": {
       "title": "Din varukorg",
       "caption": "Varukorgsartiklar",
+      "gift_box_included": "Ingår",
+      "gift_box_quantity": "Antal {{ quantity }}",
       "remove_title": "Ta bort {{ title }}",
       "note": "Beställ särskilda instruktioner",
       "checkout": "Gå till kassan",

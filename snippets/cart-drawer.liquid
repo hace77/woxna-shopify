@@ -190,9 +190,35 @@
   .cart-drawer__benefit-text {
     flex: 0 1 auto;
   }
+
+  /* Gift box: same size as normal lines, single-row layout without qty controls */
+  .cart-drawer .cart-item--gift-box {
+    grid-template: auto / auto 1fr auto;
+  }
+
+  .cart-drawer .cart-item--gift-box .cart-item__media {
+    grid-row: auto;
+  }
+
+  .cart-drawer .cart-item--gift-box .cart-item__details {
+    grid-column: auto;
+  }
+
+  .cart-drawer .cart-item--gift-box .cart-item__name {
+    margin: 0;
+  }
 </style>
 
-<cart-drawer class="drawer{% if cart == empty %} is-empty{% endif %}">
+{%- capture cart_visible_item_count -%}
+  {%- render 'cart-visible-item-count' -%}
+{%- endcapture -%}
+{%- assign cart_visible_item_count = cart_visible_item_count | strip | plus: 0 -%}
+{%- assign cart_visually_empty = false -%}
+{%- if cart_visible_item_count == 0 -%}
+  {%- assign cart_visually_empty = true -%}
+{%- endif -%}
+
+<cart-drawer class="drawer{% if cart_visually_empty %} is-empty{% endif %}">
   <div id="CartDrawer" class="cart-drawer">
     <div id="CartDrawer-Overlay" class="cart-drawer__overlay"></div>
     <div
@@ -202,7 +228,7 @@
       aria-label="{{ 'sections.cart.title' | t }}"
       tabindex="-1"
     >
-      {%- if cart == empty -%}
+      {%- if cart_visually_empty -%}
         <div class="drawer__inner-empty">
           <div class="cart-drawer__warnings center{% if settings.cart_drawer_collection != blank %} cart-drawer__warnings--has-collection{% endif %}">
             <div class="cart-drawer__empty-content">
@@ -252,7 +278,7 @@
       <cart-drawer-items
         view-event-payload="{{ cart | standard_event_data: 'view', context: 'dialog' | escape }}"
         view-event-trigger="manual"
-        {% if cart == empty %}
+        {% if cart_visually_empty %}
           class=" is-empty"
         {% endif %}
       >
@@ -263,7 +289,7 @@
           method="post"
         >
           <div id="CartDrawer-CartItems" class="drawer__contents js-contents">
-            {%- if cart != empty -%}
+            {%- if cart_visible_item_count > 0 -%}
               <div class="drawer__cart-items-wrapper">
                 <table class="cart-items" role="table">
                   <thead role="rowgroup">
@@ -295,12 +321,15 @@
 
                   <tbody role="rowgroup">
                     {%- for item in cart.items -%}
-                      {%- if item.properties._gift_box != blank or item.product.tags contains 'gift-box' -%}
-                        {%- continue -%}
-                      {%- endif -%}
+                      {%- liquid
+                        assign is_gift_box_line = false
+                        if item.properties._gift_box != blank or item.product.tags contains 'gift-box'
+                          assign is_gift_box_line = true
+                        endif
+                      -%}
                       <tr
                         id="CartDrawer-Item-{{ item.index | plus: 1 }}"
-                        class="cart-item{% if item.parent_relationship.parent != null %} cart-item__nested-line{% endif %}"
+                        class="cart-item{% if item.parent_relationship.parent != null %} cart-item__nested-line{% endif %}{% if is_gift_box_line %} cart-item--gift-box{% endif %}"
                         role="row"
                         {% if item.parent_relationship.parent != null %}
                           aria-label="{{- 'products.product.nested_label' | t: title: item.product.title, parent_title: item.parent_relationship.parent.title | escape -}}"
@@ -331,14 +360,18 @@
                           {%- endif -%}
 
                           <div class="cart-item__title">
-                            <a href="{{ item.url }}" class="cart-item__name h4 break">
-                              {{- item.product.title | escape -}}
-                            </a>
-                            {%- assign cart_disclosure_modal_id = 'CartDisclosureModal-drawer-' | append: item.key | replace: ':', '-' -%}
-                            {%- render 'cart-disclosure-indicator',
-                              product: item.product,
-                              modal_id: cart_disclosure_modal_id
-                            -%}
+                            {%- if is_gift_box_line -%}
+                              <span class="cart-item__name h4 break">{{ item.product.title | escape }}</span>
+                            {%- else -%}
+                              <a href="{{ item.url }}" class="cart-item__name h4 break">
+                                {{- item.product.title | escape -}}
+                              </a>
+                              {%- assign cart_disclosure_modal_id = 'CartDisclosureModal-drawer-' | append: item.key | replace: ':', '-' -%}
+                              {%- render 'cart-disclosure-indicator',
+                                product: item.product,
+                                modal_id: cart_disclosure_modal_id
+                              -%}
+                            {%- endif -%}
                           </div>
 
                           {%- if item.original_price != item.final_price -%}
@@ -463,6 +496,7 @@
                             assign has_vol_pricing = true
                           endif
                         -%}
+                        {%- unless is_gift_box_line -%}
                         <td
                           class="cart-item__quantity {% if has_qty_rules or has_vol_pricing %} cart-item__quantity--info{% endif %}"
                           role="cell"
@@ -651,6 +685,7 @@
                             </div>
                           </quantity-popover>
                         </td>
+                        {%- endunless -%}
                       </tr>
                     {%- endfor -%}
                   </tbody>
@@ -667,7 +702,7 @@
       </cart-drawer-items>
       
       <!-- Cart Drawer Upsell Section -->
-      {%- if cart != empty -%}
+      {%- if cart_visible_item_count > 0 -%}
         {%- comment -%} Find the best upsell product based on cart contents {%- endcomment -%}
         {%- assign upsell_product = blank -%}
         {%- assign upsell_source = blank -%}
@@ -945,7 +980,7 @@
             class="cart__checkout-button button"
             name="checkout"
             form="CartDrawer-Form"
-            {% if cart == empty %}
+            {% if cart_visually_empty %}
               disabled
             {% endif %}
           >

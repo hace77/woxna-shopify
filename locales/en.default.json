@@ -430,6 +430,8 @@
     "cart": {
       "title": "Your cart",
       "caption": "Cart items",
+      "gift_box_included": "Included",
+      "gift_box_quantity": "Qty {{ quantity }}",
       "remove_title": "Remove {{ title }}",
       "benefits": {
         "benefit_1": "Free shipping",

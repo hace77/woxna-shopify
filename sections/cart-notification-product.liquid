@@ -1,9 +1,7 @@
 {%- if cart != empty -%}
   {%- for item in cart.items -%}
-    {%- if item.properties._gift_box != blank or item.product.tags contains 'gift-box' -%}
-      {%- continue -%}
-    {%- endif -%}
-    <div id="cart-notification-product-{{ item.key }}" class="cart-item">
+    {%- comment -%} TEMP: gift boxes visible for removal testing. Re-hide before launch. {%- endcomment -%}
+    <div id="cart-notification-product-{{ item.key }}" class="cart-item{% if item.properties._gift_box != blank or item.product.tags contains 'gift-box' %} cart-item--gift-box{% endif %}">
       {%- if item.image -%}
         <div class="cart-notification-product__image global-media-settings">
           <img

@@ -21,7 +21,9 @@ When a customer adds a saw or combo to the cart, the theme can automatically add
 - Gift box sold out → main product still adds; gift box is skipped.
 - If main product add fails after gift box was added, the gift box line is removed.
 - Products tagged `gift-box` never trigger another gift box.
-- Hidden in storefront cart drawer / cart page / cart notification (line property `_gift_box` + tag `gift-box`).
+- Shown in cart as a compact locked line (label “Ingår”, no qty +/- or remove).
+- Cart count badge excludes gift boxes so customers only see visible product qty.
+- Gift box lines are linked via `_gift_box_for` (parent variant id) and sync/remove when the parent line quantity changes or is removed.
 - Still visible on orders and packing slips.
 
 ## Theme files
