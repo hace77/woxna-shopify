@@ -17,9 +17,8 @@ When a customer adds a saw or combo to the cart, the theme can automatically add
 
 - Resolution: product `gift_box` first → else variant `gift_box` → never both.
 - Same quantity as the trigger product.
-- Gift box is added **before** the main product so the main product stays on top in cart/checkout.
-- Gift box sold out → main product still adds; gift box is skipped.
-- If main product add fails after gift box was added, the gift box line is removed.
+- Gift box + main product are added in **one** `/cart/add` request (gift box first in the payload so main stays on top).
+- Gift box sold out → request falls back to adding the main product only.
 - Products tagged `gift-box` never trigger another gift box.
 - Shown in cart as a compact locked line (label “Ingår”, no qty +/- or remove).
 - Cart count badge excludes gift boxes so customers only see visible product qty.
@@ -29,7 +28,8 @@ When a customer adds a saw or combo to the cart, the theme can automatically add
 ## Theme files
 
 - `snippets/buy-buttons.liquid` — gift box JSON map on `<product-form>`
-- `assets/product-form.js` — auto-add after successful add-to-cart
+- `assets/product-form.js` — auto-add after successful add-to-cart (sticky ATC delegates to this form; it must not submit on its own)
+
 
 ## Test checklist
 

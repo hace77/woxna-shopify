@@ -6,18 +6,24 @@ if (!customElements.get('product-form')) {
         super();
 
         this.form = this.querySelector('form');
-        this.variantIdInput.disabled = false;
+        this.submitButton = this.querySelector('[type="submit"]');
+        this.submitButtonText = this.submitButton?.querySelector('span');
+        this.hideErrors = this.dataset.hideErrors === 'true';
+
+        if (this.variantIdInput) this.variantIdInput.disabled = false;
+
+        // Sticky ATC has its own product-form markup but must delegate to the main
+        // product-form (via sticky-add-to-cart.js) so gift-box auto-add still runs.
+        if (this.classList.contains('sticky-add-to-cart__form')) {
+          return;
+        }
+
         this.form.addEventListener('submit', this.onSubmitHandler.bind(this));
-        
+
         // Initialize cart component asynchronously
         this.initializeCart();
-        
-        this.submitButton = this.querySelector('[type="submit"]');
-        this.submitButtonText = this.submitButton.querySelector('span');
 
         if (document.querySelector('cart-drawer')) this.submitButton.setAttribute('aria-haspopup', 'dialog');
-
-        this.hideErrors = this.dataset.hideErrors === 'true';
       }
 
       async initializeCart() {
@@ -65,90 +71,147 @@ if (!customElements.get('product-form')) {
         const variantId = formData.get('id');
         const quantity = parseInt(formData.get('quantity'), 10) || 1;
         const linesUpdateDeferred = this.createCartLinesUpdateEvent(variantId, quantity);
+        const giftBoxVariantId = this.getGiftBoxVariantId();
 
-        // Add gift box first so the main product is the newest line and stays on top in cart/checkout.
-        const giftBoxResponse = await this.addGiftBoxToCart(quantity, variantId);
-        config.body = formData;
+        try {
+          const response = giftBoxVariantId
+            ? await this.addProductWithGiftBox({
+                formData,
+                variantId,
+                giftBoxVariantId,
+                quantity,
+                sectionsPayload,
+              })
+            : await this.addProductFromForm(formData, config);
 
-        fetch(`${routes.cart_add_url}`, config)
-          .then((response) => response.json())
-          .then(async (response) => {
-            if (response.status) {
-              if (giftBoxResponse?.key) {
-                await this.removeCartLine(giftBoxResponse.key);
-              }
+          if (response.status) {
+            publish(PUB_SUB_EVENTS.cartError, {
+              source: 'product-form',
+              productVariantId: variantId,
+              errors: response.errors || response.description,
+              message: response.message,
+            });
+            this.handleErrorMessage(response.description);
+            this.dispatchCartErrorEvent(response.description || response.message, 'INVALID');
+            linesUpdateDeferred?.reject(new Error(response.description || response.message));
 
-              publish(PUB_SUB_EVENTS.cartError, {
-                source: 'product-form',
-                productVariantId: variantId,
-                errors: response.errors || response.description,
-                message: response.message,
-              });
-              this.handleErrorMessage(response.description);
-              this.dispatchCartErrorEvent(response.description || response.message, 'INVALID');
-              linesUpdateDeferred?.reject(new Error(response.description || response.message));
+            const soldOutMessage = this.submitButton.querySelector('.sold-out-message');
+            if (!soldOutMessage) return;
+            this.submitButton.setAttribute('aria-disabled', true);
+            this.submitButtonText.classList.add('hidden');
+            soldOutMessage.classList.remove('hidden');
+            this.error = true;
+            return;
+          }
 
-              const soldOutMessage = this.submitButton.querySelector('.sold-out-message');
-              if (!soldOutMessage) return;
-              this.submitButton.setAttribute('aria-disabled', true);
-              this.submitButtonText.classList.add('hidden');
-              soldOutMessage.classList.remove('hidden');
-              this.error = true;
-              return;
-            } else if (!this.cart) {
-              this.resolveCartLinesUpdate(linesUpdateDeferred);
-              window.location = window.routes.cart_url;
-              return;
-            }
-
+          if (!this.cart) {
             this.resolveCartLinesUpdate(linesUpdateDeferred);
+            window.location = window.routes.cart_url;
+            return;
+          }
 
-            const startMarker = CartPerformance.createStartingMarker('add:wait-for-subscribers');
-            if (!this.error)
-              publish(PUB_SUB_EVENTS.cartUpdate, {
-                source: 'product-form',
-                productVariantId: variantId,
-                cartData: response,
-              }).then(() => {
-                CartPerformance.measureFromMarker('add:wait-for-subscribers', startMarker);
-              });
-            this.error = false;
-            const quickAddModal = this.closest('quick-add-modal');
-            if (quickAddModal) {
-              document.body.addEventListener(
-                'modalClosed',
-                () => {
-                  setTimeout(() => {
-                    CartPerformance.measure("add:paint-updated-sections", () => {
-                      this.cart.renderContents(response);
-                    });
+          this.resolveCartLinesUpdate(linesUpdateDeferred);
+
+          const startMarker = CartPerformance.createStartingMarker('add:wait-for-subscribers');
+          if (!this.error) {
+            publish(PUB_SUB_EVENTS.cartUpdate, {
+              source: 'product-form',
+              productVariantId: variantId,
+              cartData: response,
+            }).then(() => {
+              CartPerformance.measureFromMarker('add:wait-for-subscribers', startMarker);
+            });
+          }
+          this.error = false;
+
+          const quickAddModal = this.closest('quick-add-modal');
+          if (quickAddModal) {
+            document.body.addEventListener(
+              'modalClosed',
+              () => {
+                setTimeout(() => {
+                  CartPerformance.measure('add:paint-updated-sections', () => {
+                    this.cart.renderContents(response);
                   });
-                },
-                { once: true }
-              );
-              quickAddModal.hide(true);
-            } else {
-              CartPerformance.measure("add:paint-updated-sections", () => {
-                this.cart.renderContents(response);
-              });
-            }
-          })
-          .catch(async (e) => {
-            console.error(e);
-            if (giftBoxResponse?.key) {
-              await this.removeCartLine(giftBoxResponse.key);
-            }
-            this.dispatchCartErrorEvent(e.message || 'Network error', 'SERVICE_UNAVAILABLE');
-            linesUpdateDeferred?.reject(e);
-          })
-          .finally(() => {
-            this.submitButton.classList.remove('loading');
-            if (this.cart && this.cart.classList.contains('is-empty')) this.cart.classList.remove('is-empty');
-            if (!this.error) this.submitButton.removeAttribute('aria-disabled');
-            this.querySelector('.loading__spinner').classList.add('hidden');
+                });
+              },
+              { once: true }
+            );
+            quickAddModal.hide(true);
+          } else {
+            CartPerformance.measure('add:paint-updated-sections', () => {
+              this.cart.renderContents(response);
+            });
+          }
+        } catch (e) {
+          console.error(e);
+          this.dispatchCartErrorEvent(e.message || 'Network error', 'SERVICE_UNAVAILABLE');
+          linesUpdateDeferred?.reject(e);
+        } finally {
+          this.submitButton.classList.remove('loading');
+          if (this.cart && this.cart.classList.contains('is-empty')) this.cart.classList.remove('is-empty');
+          if (!this.error) this.submitButton.removeAttribute('aria-disabled');
+          this.querySelector('.loading__spinner').classList.add('hidden');
 
-            CartPerformance.measureFromEvent("add:user-action", evt);
-          });
+          CartPerformance.measureFromEvent('add:user-action', evt);
+        }
+      }
+
+      async addProductFromForm(formData, config) {
+        const requestConfig = { ...config, body: formData };
+        const response = await fetch(`${routes.cart_add_url}`, requestConfig);
+        return response.json();
+      }
+
+      async addProductWithGiftBox({ formData, variantId, giftBoxVariantId, quantity, sectionsPayload }) {
+        // One request: gift box first, main product last → main stays on top in cart/checkout.
+        const mainItem = {
+          id: Number(variantId),
+          quantity,
+        };
+
+        const sellingPlan = formData.get('selling_plan');
+        if (sellingPlan) mainItem.selling_plan = Number(sellingPlan);
+
+        const payload = {
+          items: [
+            {
+              id: Number(giftBoxVariantId),
+              quantity,
+              properties: {
+                _gift_box: '1',
+                _gift_box_for: String(variantId),
+              },
+            },
+            mainItem,
+          ],
+        };
+
+        if (sectionsPayload) {
+          payload.sections = sectionsPayload;
+          payload.sections_url = window.location.pathname;
+        }
+
+        const response = await fetch(`${routes.cart_add_url}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json();
+
+        // If gift box is sold out/unavailable, Shopify rejects the whole bundle — add main only.
+        if (data.status) {
+          const fallbackConfig = fetchConfig('javascript');
+          fallbackConfig.headers['X-Requested-With'] = 'XMLHttpRequest';
+          delete fallbackConfig.headers['Content-Type'];
+          return this.addProductFromForm(formData, fallbackConfig);
+        }
+
+        return data;
       }
 
       getGiftBoxVariantId() {
@@ -174,58 +237,6 @@ if (!customElements.get('product-form')) {
         if (!selectedVariantId || !map.variants) return null;
 
         return map.variants[selectedVariantId] || null;
-      }
-
-      async addGiftBoxToCart(quantity, parentVariantId) {
-        const giftBoxVariantId = this.getGiftBoxVariantId();
-        if (!giftBoxVariantId) return null;
-
-        const formData = new FormData();
-        formData.append('id', giftBoxVariantId);
-        formData.append('quantity', String(quantity));
-        formData.append('properties[_gift_box]', '1');
-        if (parentVariantId) {
-          formData.append('properties[_gift_box_for]', String(parentVariantId));
-        }
-
-        try {
-          const response = await fetch(`${routes.cart_add_url}`, {
-            method: 'POST',
-            headers: {
-              'X-Requested-With': 'XMLHttpRequest',
-              Accept: 'application/json',
-            },
-            body: formData,
-          });
-          const data = await response.json();
-
-          // Sold out / unavailable gift box: allow the main product purchase to stand.
-          if (data.status) return null;
-          return data;
-        } catch (error) {
-          console.error('Gift box auto-add failed', error);
-          return null;
-        }
-      }
-
-      async removeCartLine(lineKey) {
-        if (!lineKey) return;
-
-        try {
-          await fetch(`${routes.cart_change_url}`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Accept: 'application/json',
-            },
-            body: JSON.stringify({
-              id: lineKey,
-              quantity: 0,
-            }),
-          });
-        } catch (error) {
-          console.error('Failed to roll back gift box line', error);
-        }
       }
 
       handleErrorMessage(errorMessage = false) {

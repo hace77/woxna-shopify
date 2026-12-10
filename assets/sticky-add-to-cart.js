@@ -2,7 +2,9 @@ document.addEventListener('DOMContentLoaded', function() {
   const productInfo = document.querySelector('product-info');
   const stickyButton = document.querySelector('.sticky-add-to-cart');
   const stickyForm = document.querySelector('#sticky-product-form');
-  const originalForm = document.querySelector('product-form form');
+  // Sticky is also wrapped in <product-form>; never treat it as the main ATC form.
+  const mainProductForm = document.querySelector('product-form:not(.sticky-add-to-cart__form)');
+  const originalForm = mainProductForm?.querySelector('form');
   const originalButton = originalForm?.querySelector('[type="submit"]');
   const cartDrawer = document.querySelector('cart-drawer');
 
