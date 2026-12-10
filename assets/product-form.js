@@ -53,24 +53,31 @@ if (!customElements.get('product-form')) {
         delete config.headers['Content-Type'];
 
         const formData = new FormData(this.form);
+        const sectionsPayload = this.cart
+          ? this.cart.getSectionsToRender().map((section) => section.id).join(',')
+          : '';
         if (this.cart) {
-          formData.append(
-            'sections',
-            this.cart.getSectionsToRender().map((section) => section.id)
-          );
+          formData.append('sections', sectionsPayload);
           formData.append('sections_url', window.location.pathname);
           this.cart.setActiveElement(document.activeElement);
         }
-        config.body = formData;
 
         const variantId = formData.get('id');
-        const quantity = parseInt(formData.get('quantity')) || 1;
+        const quantity = parseInt(formData.get('quantity'), 10) || 1;
         const linesUpdateDeferred = this.createCartLinesUpdateEvent(variantId, quantity);
+
+        // Add gift box first so the main product is the newest line and stays on top in cart/checkout.
+        const giftBoxResponse = await this.addGiftBoxToCart(quantity);
+        config.body = formData;
 
         fetch(`${routes.cart_add_url}`, config)
           .then((response) => response.json())
-          .then((response) => {
+          .then(async (response) => {
             if (response.status) {
+              if (giftBoxResponse?.key) {
+                await this.removeCartLine(giftBoxResponse.key);
+              }
+
               publish(PUB_SUB_EVENTS.cartError, {
                 source: 'product-form',
                 productVariantId: variantId,
@@ -126,8 +133,11 @@ if (!customElements.get('product-form')) {
               });
             }
           })
-          .catch((e) => {
+          .catch(async (e) => {
             console.error(e);
+            if (giftBoxResponse?.key) {
+              await this.removeCartLine(giftBoxResponse.key);
+            }
             this.dispatchCartErrorEvent(e.message || 'Network error', 'SERVICE_UNAVAILABLE');
             linesUpdateDeferred?.reject(e);
           })
@@ -139,6 +149,80 @@ if (!customElements.get('product-form')) {
 
             CartPerformance.measureFromEvent("add:user-action", evt);
           });
+      }
+
+      getGiftBoxVariantId() {
+        const mapElement = this.querySelector('[data-gift-box-map]');
+        if (!mapElement) return null;
+
+        let map;
+        try {
+          map = JSON.parse(mapElement.textContent);
+        } catch (error) {
+          console.error('Invalid gift box map', error);
+          return null;
+        }
+
+        if (!map || map.skip) return null;
+
+        // Product-level gift box wins (combos/bundles). Never also use variant.
+        if (map.hasProductGiftBox) {
+          return map.productVariantId || null;
+        }
+
+        const selectedVariantId = this.form?.querySelector('[name="id"]')?.value;
+        if (!selectedVariantId || !map.variants) return null;
+
+        return map.variants[selectedVariantId] || null;
+      }
+
+      async addGiftBoxToCart(quantity) {
+        const giftBoxVariantId = this.getGiftBoxVariantId();
+        if (!giftBoxVariantId) return null;
+
+        const formData = new FormData();
+        formData.append('id', giftBoxVariantId);
+        formData.append('quantity', String(quantity));
+        formData.append('properties[_gift_box]', '1');
+
+        try {
+          const response = await fetch(`${routes.cart_add_url}`, {
+            method: 'POST',
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              Accept: 'application/json',
+            },
+            body: formData,
+          });
+          const data = await response.json();
+
+          // Sold out / unavailable gift box: allow the main product purchase to stand.
+          if (data.status) return null;
+          return data;
+        } catch (error) {
+          console.error('Gift box auto-add failed', error);
+          return null;
+        }
+      }
+
+      async removeCartLine(lineKey) {
+        if (!lineKey) return;
+
+        try {
+          await fetch(`${routes.cart_change_url}`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              id: lineKey,
+              quantity: 0,
+            }),
+          });
+        } catch (error) {
+          console.error('Failed to roll back gift box line', error);
+        }
       }
 
       handleErrorMessage(errorMessage = false) {

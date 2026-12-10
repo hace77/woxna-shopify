@@ -1193,6 +1193,16 @@
         "name": "list.disclosure_reference",
         "category": "REFERENCE"
       }
+    },
+    {
+      "key": "gift_box",
+      "namespace": "custom",
+      "name": "Gift box",
+      "description": "Gift box product to auto-add for this product (combos/bundles). Takes precedence over variant gift_box.",
+      "type": {
+        "name": "product_reference",
+        "category": "REFERENCE"
+      }
     }
   ],
   "variant": [
@@ -1696,6 +1706,16 @@
       "type": {
         "name": "json",
         "category": "JSON"
+      }
+    },
+    {
+      "key": "gift_box",
+      "namespace": "custom",
+      "name": "Gift box",
+      "description": "Gift box product to auto-add for this variant. Used only when the parent product has no gift_box.",
+      "type": {
+        "name": "product_reference",
+        "category": "REFERENCE"
       }
     }
   ]

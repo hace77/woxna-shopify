@@ -295,6 +295,9 @@
 
                   <tbody role="rowgroup">
                     {%- for item in cart.items -%}
+                      {%- if item.properties._gift_box != blank or item.product.tags contains 'gift-box' -%}
+                        {%- continue -%}
+                      {%- endif -%}
                       <tr
                         id="CartDrawer-Item-{{ item.index | plus: 1 }}"
                         class="cart-item{% if item.parent_relationship.parent != null %} cart-item__nested-line{% endif %}"
@@ -675,6 +678,9 @@
           Line-item upsell: variant metafields custom.cart_upsell_product / custom.cart_upselll_variant first, then product upsell_*.
         {%- endcomment -%}
         {%- for item in cart.items -%}
+          {%- if item.properties._gift_box != blank or item.product.tags contains 'gift-box' -%}
+            {%- continue -%}
+          {%- endif -%}
           {%- liquid
             assign vs_cart_product = item.variant.metafields.custom.cart_upsell_product
             assign vs_cart_variant = item.variant.metafields.custom.cart_upselll_variant

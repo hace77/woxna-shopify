@@ -26,11 +26,49 @@
       assign custom_button_text = product.metafields.custom.custom_button
     -%}
 
+    {%- liquid
+      assign is_gift_box_product = false
+      if product.tags contains 'gift-box'
+        assign is_gift_box_product = true
+      endif
+
+      assign product_gift_box = product.metafields.custom.gift_box.value
+      assign has_product_gift_box = false
+      assign product_gift_box_variant_id = nil
+      if product_gift_box != blank
+        assign has_product_gift_box = true
+        if product_gift_box.available and product_gift_box.selected_or_first_available_variant.available
+          assign product_gift_box_variant_id = product_gift_box.selected_or_first_available_variant.id
+        endif
+      endif
+    -%}
+
     <product-form
       class="product-form"
       data-hide-errors="{{ gift_card_recipient_feature_active }}"
       data-section-id="{{ section.id }}"
     >
+      <script type="application/json" data-gift-box-map>
+        {
+          "skip": {% if is_gift_box_product %}true{% else %}false{% endif %},
+          "hasProductGiftBox": {% if has_product_gift_box %}true{% else %}false{% endif %},
+          "productVariantId": {% if product_gift_box_variant_id %}{{ product_gift_box_variant_id }}{% else %}null{% endif %},
+          "variants": {
+            {%- unless is_gift_box_product or has_product_gift_box -%}
+              {%- assign gift_box_variant_json_started = false -%}
+              {%- for variant in product.variants -%}
+                {%- assign variant_gift_box = variant.metafields.custom.gift_box.value -%}
+                {%- if variant_gift_box != blank and variant_gift_box.available and variant_gift_box.selected_or_first_available_variant.available -%}
+                  {%- if gift_box_variant_json_started -%},{%- endif -%}
+                  "{{ variant.id }}": {{ variant_gift_box.selected_or_first_available_variant.id }}
+                  {%- assign gift_box_variant_json_started = true -%}
+                {%- endif -%}
+              {%- endfor -%}
+            {%- endunless -%}
+          }
+        }
+      </script>
+
       <div class="product-form__error-message-wrapper" role="alert" hidden>
         <span class="svg-wrapper">
           {{- 'icon-error.svg' | inline_asset_content -}}
