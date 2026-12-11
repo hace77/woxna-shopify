@@ -207,7 +207,7 @@
             "vertical_position": "bottom",
             "mobile_vertical_position": "bottom",
             "text_alignment": "right",
-            "mobile_text_alignment": "right",
+            "mobile_text_alignment": "center",
             "heading_size": "h1",
             "mobile_heading_size": "h2",
             "description": "Carbon steel and oak",
