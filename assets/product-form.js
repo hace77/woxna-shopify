@@ -110,6 +110,23 @@ if (!customElements.get('product-form')) {
             return;
           }
 
+          // Remove leftover gift boxes from earlier tests/parents that were never cleared.
+          let renderResponse = response;
+          try {
+            if (typeof CartItems !== 'undefined') {
+              const cartAfterAdd = await CartItems.fetchCartData();
+              const prunedState = await CartItems.pruneOrphanGiftBoxes(
+                cartAfterAdd,
+                this.cart.getSectionsToRender()
+              );
+              if (prunedState && !prunedState.errors && prunedState.sections) {
+                renderResponse = prunedState;
+              }
+            }
+          } catch (pruneError) {
+            console.error('Gift box prune after add failed', pruneError);
+          }
+
           this.resolveCartLinesUpdate(linesUpdateDeferred);
 
           const startMarker = CartPerformance.createStartingMarker('add:wait-for-subscribers');
@@ -117,7 +134,7 @@ if (!customElements.get('product-form')) {
             publish(PUB_SUB_EVENTS.cartUpdate, {
               source: 'product-form',
               productVariantId: variantId,
-              cartData: response,
+              cartData: renderResponse,
             }).then(() => {
               CartPerformance.measureFromMarker('add:wait-for-subscribers', startMarker);
             });
@@ -131,7 +148,7 @@ if (!customElements.get('product-form')) {
               () => {
                 setTimeout(() => {
                   CartPerformance.measure('add:paint-updated-sections', () => {
-                    this.cart.renderContents(response);
+                    this.cart.renderContents(renderResponse);
                   });
                 });
               },
@@ -140,7 +157,7 @@ if (!customElements.get('product-form')) {
             quickAddModal.hide(true);
           } else {
             CartPerformance.measure('add:paint-updated-sections', () => {
-              this.cart.renderContents(response);
+              this.cart.renderContents(renderResponse);
             });
           }
         } catch (e) {

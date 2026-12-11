@@ -28,6 +28,7 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
   cartUpdateUnsubscriber = undefined;
 
   static pendingCartDataPromise = null;
+  static loadPruneStarted = false;
 
   connectedCallback() {
     // The factory base class auto-dispatches cart:view from the
@@ -38,6 +39,48 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
     this.cartUpdateUnsubscriber = subscribe(PUB_SUB_EVENTS.cartUpdate, (event) => {
       if (event.source === 'cart-items') return;
       return this.onCartUpdate();
+    });
+
+    // Gift boxes are hidden from "empty" UI but still live in Shopify's cart.
+    // Clean orphans on load so a gift-only cart cannot linger for shoppers.
+    this.pruneOrphanGiftBoxesOnLoad();
+  }
+
+  async pruneOrphanGiftBoxesOnLoad() {
+    if (CartItems.loadPruneStarted) return;
+    CartItems.loadPruneStarted = true;
+
+    try {
+      const cart = await CartItems.fetchCartData();
+      if (!cart?.items?.some((item) => CartItems.isGiftBoxLine(item))) return;
+
+      const sectionsToRender = this.getSectionsToRender();
+      const prunedState = await CartItems.pruneOrphanGiftBoxes(cart, sectionsToRender);
+      if (!prunedState || prunedState.errors || !prunedState.sections) return;
+
+      this.applyGiftBoxPruneSections(prunedState, sectionsToRender);
+    } catch (error) {
+      console.error('Gift box prune on load failed', error);
+    }
+  }
+
+  applyGiftBoxPruneSections(parsedState, sectionsToRender) {
+    const visibleItemCount = CartItems.getVisibleItemCount(parsedState);
+    this.classList.toggle('is-empty', visibleItemCount === 0);
+
+    const cartDrawerWrapper = this.closest('cart-drawer') || document.querySelector('cart-drawer');
+    const cartFooter = document.getElementById('main-cart-footer');
+    if (cartFooter) cartFooter.classList.toggle('is-empty', visibleItemCount === 0);
+    if (cartDrawerWrapper) cartDrawerWrapper.classList.toggle('is-empty', visibleItemCount === 0);
+
+    sectionsToRender.forEach((section) => {
+      const sectionKey = section.section || section.id;
+      const root = document.getElementById(section.id);
+      if (!root || !parsedState.sections?.[sectionKey]) return;
+      const elementToReplace = (section.selector && root.querySelector(section.selector)) || root;
+      const html = this.getSectionInnerHTML(parsedState.sections[sectionKey], section.selector);
+      if (html == null) return;
+      elementToReplace.innerHTML = html;
     });
   }
 
@@ -54,32 +97,77 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
     return Boolean(item?.properties?._gift_box);
   }
 
-  static async syncLinkedGiftBoxes(cart, parentVariantId, quantity, sectionsToRender) {
-    if (!parentVariantId || !cart?.items?.length) return null;
+  static getParentVariantIds(cart) {
+    return new Set(
+      (cart?.items || [])
+        .filter((item) => !CartItems.isGiftBoxLine(item))
+        .map((item) => String(item.variant_id))
+    );
+  }
 
+  static getParentQuantity(cart, parentVariantId) {
     const parentId = String(parentVariantId);
-    const targetQuantity = Math.max(0, Number(quantity) || 0);
+    return (cart?.items || []).reduce((sum, item) => {
+      if (CartItems.isGiftBoxLine(item)) return sum;
+      if (String(item.variant_id) !== parentId) return sum;
+      return sum + (Number(item.quantity) || 0);
+    }, 0);
+  }
+
+  /**
+   * Keep gift boxes in sync with their parents and remove orphans
+   * (missing _gift_box_for, or parent no longer in cart).
+   * When the cart is gift-only (shopper thinks it's empty), remove every gift line.
+   */
+  static async pruneOrphanGiftBoxes(cart, sectionsToRender = []) {
+    if (!cart?.items?.length) return null;
+
+    const parentVariantIds = CartItems.getParentVariantIds(cart);
+    const giftOnlyCart = parentVariantIds.size === 0;
     const updates = {};
 
     cart.items.forEach((item) => {
       if (!CartItems.isGiftBoxLine(item)) return;
-      if (String(item.properties?._gift_box_for || '') !== parentId) return;
-      if (Number(item.quantity) === targetQuantity) return;
-      updates[item.key] = targetQuantity;
+
+      if (giftOnlyCart) {
+        if (Number(item.quantity) !== 0) updates[item.key] = 0;
+        return;
+      }
+
+      const parentId = item.properties?._gift_box_for ? String(item.properties._gift_box_for) : '';
+      if (!parentId || !parentVariantIds.has(parentId)) {
+        if (Number(item.quantity) !== 0) updates[item.key] = 0;
+        return;
+      }
+
+      const parentQty = CartItems.getParentQuantity(cart, parentId);
+      if (Number(item.quantity) !== parentQty) {
+        updates[item.key] = parentQty;
+      }
     });
 
     if (!Object.keys(updates).length) return null;
 
+    const body = {
+      updates,
+      sections_url: window.location.pathname,
+    };
+
+    if (sectionsToRender.length) {
+      body.sections = sectionsToRender.map((section) => section.section || section.id);
+    }
+
     const response = await fetch(`${routes.cart_update_url}`, {
       ...fetchConfig(),
-      body: JSON.stringify({
-        updates,
-        sections: sectionsToRender.map((section) => section.section),
-        sections_url: window.location.pathname,
-      }),
+      body: JSON.stringify(body),
     });
 
     return response.json();
+  }
+
+  static async syncLinkedGiftBoxes(cart, parentVariantId, quantity, sectionsToRender) {
+    // Full prune: old sync only touched the changed parent and left other orphans behind.
+    return CartItems.pruneOrphanGiftBoxes(cart, sectionsToRender);
   }
 
   // Fetches the full cart shape (used to resolve the cart:lines-update event
