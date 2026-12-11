@@ -197,26 +197,6 @@
     "collage_text_link_xVfca9": {
       "type": "collage-text-link",
       "blocks": {
-        "image_3FYifX": {
-          "type": "image",
-          "settings": {
-            "image": "shopify://shop_images/Ljusnan-250-Alta-action_9504b62c-f98e-4a2b-a683-a58d57eab63d.jpg",
-            "img_link": "shopify://collections/sheats",
-            "show_text_overlay": true,
-            "heading": "Alfta Sheat sets",
-            "vertical_position": "bottom",
-            "mobile_vertical_position": "bottom",
-            "text_alignment": "left",
-            "mobile_text_alignment": "right",
-            "heading_size": "h2",
-            "mobile_heading_size": "h1",
-            "description": "Ready for adventure with your saw at your side",
-            "description_style": "body",
-            "button_label": "Discover Alfta",
-            "button_link": "shopify://collections/sheats",
-            "button_style_secondary": false
-          }
-        },
         "image_UdTHzh": {
           "type": "image",
           "settings": {
@@ -234,6 +214,26 @@
             "description_style": "body",
             "button_label": "Read more",
             "button_link": "shopify://products/halsing-foldable-saw",
+            "button_style_secondary": false
+          }
+        },
+        "image_3FYifX": {
+          "type": "image",
+          "settings": {
+            "image": "shopify://shop_images/Ljusnan-250-Alta-action_9504b62c-f98e-4a2b-a683-a58d57eab63d.jpg",
+            "img_link": "shopify://collections/sheats",
+            "show_text_overlay": true,
+            "heading": "Alfta Sheat sets",
+            "vertical_position": "bottom",
+            "mobile_vertical_position": "bottom",
+            "text_alignment": "left",
+            "mobile_text_alignment": "right",
+            "heading_size": "h2",
+            "mobile_heading_size": "h1",
+            "description": "Ready for adventure with your saw at your side",
+            "description_style": "body",
+            "button_label": "Discover Alfta",
+            "button_link": "shopify://collections/sheats",
             "button_style_secondary": false
           }
         },
@@ -259,8 +259,8 @@
         }
       },
       "block_order": [
-        "image_3FYifX",
         "image_UdTHzh",
+        "image_3FYifX",
         "image_fA3Dgi"
       ],
       "custom_css": [
