@@ -342,7 +342,9 @@
         "benefit_1": "Kostenloser Versand",
         "benefit_2": "Lebenslange Garantie",
         "benefit_3": "Schnelle Lieferung"
-      }
+      },
+      "gift_box_included": "Enthalten",
+      "gift_box_quantity": "Menge {{ quantity }}"
     },
     "footer": {
       "payment": "Zahlungsmethoden"
