@@ -342,7 +342,9 @@
         "title": "Misschien vind je dit ook leuk",
         "add_to_cart": "Toevoegen",
         "view_options": "Bekijk opties"
-      }
+      },
+      "gift_box_included": "Inbegrepen",
+      "gift_box_quantity": "Aantal {{ quantity }}"
     },
     "footer": {
       "payment": "Betaalmethoden"
