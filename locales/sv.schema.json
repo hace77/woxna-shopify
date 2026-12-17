@@ -1,12 +1,3 @@
-/*
- * ------------------------------------------------------------
- * IMPORTANT: The contents of this file are auto-generated.
- *
- * This file may be updated by the Shopify admin language editor
- * or related systems. Please exercise caution as any changes
- * made to this file may be overwritten.
- * ------------------------------------------------------------
- */
 {
   "settings_schema": {
     "colors": {
@@ -1781,6 +1772,10 @@
             "show_gift_card_recipient": {
               "label": "Visa mottagarformulär för presentkort",
               "info": "Låter köpare skicka presentkort och ett personligt meddelande på ett planerat datum. [Mer information](https://help.shopify.com/manual/online-store/themes/customizing-themes/add-gift-card-recipient-fields)"
+            },
+            "show_physical_stores": {
+              "label": "Visa tillgänglighet i fysiska butiker",
+              "info": "Listar även platser som är markerade som en fysisk butik och har produkten i lager, även när de inte erbjuder hämtning."
             }
           },
           "name": "Köpknappar"
@@ -3644,10 +3639,18 @@
         },
         "heading_size": {
           "label": "Rubrikstorlek",
-          "options__1": { "label": "Liten" },
-          "options__2": { "label": "Medium" },
-          "options__3": { "label": "Stor" },
-          "options__4": { "label": "Extra stor" }
+          "options__1": {
+            "label": "Liten"
+          },
+          "options__2": {
+            "label": "Medium"
+          },
+          "options__3": {
+            "label": "Stor"
+          },
+          "options__4": {
+            "label": "Extra stor"
+          }
         },
         "heading_uppercase": {
           "label": "Versaler på rubrik"
@@ -3657,9 +3660,15 @@
         },
         "columns_desktop": {
           "label": "Recensioner per rad på desktop",
-          "options__1": { "label": "2" },
-          "options__2": { "label": "3" },
-          "options__3": { "label": "4" }
+          "options__1": {
+            "label": "2"
+          },
+          "options__2": {
+            "label": "3"
+          },
+          "options__3": {
+            "label": "4"
+          }
         },
         "metafield_namespace": {
           "label": "Metafält-namespace"

@@ -1197,8 +1197,8 @@
     {
       "key": "gift_box",
       "namespace": "custom",
-      "name": "Gift box",
-      "description": "Gift box product to auto-add for this product (combos/bundles). Takes precedence over variant gift_box.",
+      "name": "gift box",
+      "description": "",
       "type": {
         "name": "product_reference",
         "category": "REFERENCE"
@@ -1565,6 +1565,16 @@
         "name": "json",
         "category": "JSON"
       }
+    },
+    {
+      "key": "gift_box",
+      "namespace": "custom",
+      "name": "Gift box",
+      "description": "",
+      "type": {
+        "name": "product_reference",
+        "category": "REFERENCE"
+      }
     }
   ],
   "shop": [
@@ -1706,16 +1716,6 @@
       "type": {
         "name": "json",
         "category": "JSON"
-      }
-    },
-    {
-      "key": "gift_box",
-      "namespace": "custom",
-      "name": "Gift box",
-      "description": "Gift box product to auto-add for this variant. Used only when the parent product has no gift_box.",
-      "type": {
-        "name": "product_reference",
-        "category": "REFERENCE"
       }
     }
   ]

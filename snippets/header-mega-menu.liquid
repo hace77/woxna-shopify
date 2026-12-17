@@ -1,11 +1,13 @@
-{% comment %}
-  Renders a megamenu for the header.
+{% doc %}
+  Renders the header menu in the mega menu style.
 
-  Usage:
+  @param {object} [section] - The current header section context, supplied implicitly when rendered from that section and used for menu settings.
+
+  @example
   {% render 'header-mega-menu' %}
   or
   {% render 'header-mega-menu', menu: linklists['about'], menu_class: 'secondary-menu' %}
-{% endcomment %}
+{% enddoc %}
 
 <nav class="header__inline-menu{% if menu_class %} {{ menu_class }}{% endif %}">
   <ul class="list-menu list-menu--inline" role="list">

@@ -1,5 +1,5 @@
-{% comment %}
-  Renders a product card
+{% doc %}
+  Renders a product card.
 
   Accepts:
   - card_product: {Object} Product Liquid object (optional)
@@ -23,9 +23,9 @@
   - related_products_mode: {Boolean} Enable related products mode (clickable image, plus icon for single variant). Default: false (optional)
   - product_view_context: {String} Context for standard product view events (optional)
 
-  Usage:
-  {% render 'card-product', show_vendor: section.settings.show_vendor %}
-{% endcomment %}
+  @example
+  {% render 'card-product', card_product: product, media_aspect_ratio: 'adapt', show_secondary_image: true, section_id: section.id, quick_add: 'standard', product_view_context: 'collection' %}
+{% enddoc %}
 {%- unless skip_styles -%}
   {{ 'component-rating.css' | asset_url | stylesheet_tag }}
   {{ 'component-volume-pricing.css' | asset_url | stylesheet_tag }}
