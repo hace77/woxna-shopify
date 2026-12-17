@@ -366,6 +366,7 @@
                 {% assign product_form_id_plus = 'quick-add-plus-' | append: section_id | append: card_product.id %}
                 <div class="quick-add related-products-quick-add">
                   <product-form data-section-id="{{ section.id }}">
+                    {% render 'gift-box-map', product: card_product %}
                     {%- form 'product',
                       card_product,
                       id: product_form_id_plus,
@@ -453,6 +454,7 @@
                 </quick-add-modal>
               {%- else -%}
                 <product-form data-section-id="{{ section.id }}">
+                  {% render 'gift-box-map', product: card_product %}
                   {%- form 'product',
                     card_product,
                     id: product_form_id,

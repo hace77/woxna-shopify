@@ -16,6 +16,7 @@ When a customer adds a saw or combo to the cart, the theme can automatically add
 ## Runtime rules
 
 - Resolution: product `gift_box` first → else variant `gift_box` → never both.
+- Map snippet: `snippets/gift-box-map.liquid` (PDP buy-buttons + collection/card quick-add).
 - Same quantity as the trigger product.
 - Gift box + main product are added in **one** `/cart/add` request (gift box first in the payload so main stays on top).
 - Gift box sold out → request falls back to adding the main product only.
