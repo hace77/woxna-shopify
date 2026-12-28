@@ -15,7 +15,7 @@
         "heading_cENpQt": {
           "type": "heading",
           "settings": {
-            "heading": "Christmas is coming",
+            "heading": "Discover our award-winning saws",
             "use_collection_title": false,
             "heading_size": "h1"
           }
@@ -23,7 +23,7 @@
         "text_7ggBir": {
           "type": "text",
           "settings": {
-            "text": "Everything a Ljusnan needs to last, in one box. Order in good time before the holidays.",
+            "text": "Folding saws made in Hälsingland, Sweden, with oak or walnut handles.",
             "use_collection_description": false,
             "text_style": "body"
           }
@@ -31,8 +31,8 @@
         "buttons_KGYaGF": {
           "type": "buttons",
           "settings": {
-            "button_label_1": "Christmas Gift sets",
-            "button_link_1": "shopify://collections/christmas",
+            "button_label_1": "View the saws",
+            "button_link_1": "shopify://collections/foldable-saws",
             "button_style_secondary_1": false,
             "button_label_2": "",
             "button_link_2": "",
